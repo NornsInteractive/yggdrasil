@@ -1,5 +1,14 @@
 # 🌳 Yggdrasil (ygg) - 边缘应用版本发布与文件分发系统
 
+[English](README.en.md) · [API](API.md) · [MCP](MCP.md)
+
+## 首次使用（独立测试环境）
+
+1. 在新建的测试 D1/R2 与 Worker 中配置 `DB`、`BUCKET` 和独立随机 `ADMIN_PASSWORD`、`JWT_SECRET`，不要使用默认密码。已有部署必须保持原绑定并先备份。
+2. 打开后台，新建应用示例 `com.example.app`，添加 `default` 渠道，上传自己有权分发的测试 APK，记录整数 `versionCode`（例如 10200）和版本名，核对发布状态和校验值。
+3. 用下方 `/api/v1/app/latest` 示例，以当前版本码 10000 查询。应返回更新状态、下载地址，而后用 Range 请求验证 `206` 和完整性。客户端仍须验证安装签名及摘要；不要绕过系统升级确认。
+4. Token 开关开启时建议通过 HTTPS Header 发送你自己的 token，而非查询串（URL 容易被记录）。401/403 检查认证；404 检查 app、渠道与发布状态；短下载核对 Range、文件长度、摘要与 R2 配置。R2 流量政策不代表 Workers、操作次数或存储无费用。
+
 **Yggdrasil（世界之树，简称 ygg）** 是一个完全构建在 **Cloudflare 边缘生态**（Workers + D1 + R2）上的轻量级、高可用、低延迟的 **应用版本管理与通用文件分发系统**。
 
 专为 Android APK 发布、版本检测升级、通用文件存储与分发设计，支持完整的 **HTTP Range 206 断点续传**、**自定义固定 Token 鉴权开关**、**现代化 Web 管理控制台**，并且支持在 **Cloudflare 仪表盘全手动配置、绑定与部署**。
@@ -8,7 +17,7 @@
 
 ## ✨ 核心特性
 
-- 🚀 **Serverless 边缘架构**：基于 Cloudflare Workers + Hono，全球数百边缘节点就近加速，极速冷启动（<1ms）。
+- 🚀 **Serverless 边缘架构**：基于 Cloudflare Workers + Hono，全球数百边缘节点就近加速，面向低延迟分发。
 - 💰 **0 出口流量费用**：使用 Cloudflare R2 对象存储，分发 APK 和大文件**免除高额带宽与流量出口费**。
 - 📱 **完备的 App 版本管理**：
   - 支持多应用统一托管（包名 `app_id`、应用名称、图标）。
@@ -30,7 +39,7 @@
 
 ## 🛠️ Cloudflare 控制台全手动部署指南
 
-只需在 Cloudflare Dashboard 进行可视化操作，即可在 3 分钟内完成全套部署。
+只需在 Cloudflare Dashboard 进行可视化操作，即可完成新建测试部署。
 
 ### 第一步：创建 Cloudflare R2 存储桶
 1. 登录 [Cloudflare 控制台](https://dash.cloudflare.com/)。
@@ -44,7 +53,7 @@
 2. 点击 **Create database** -> 选择 **Dashboard**。
 3. 数据库名称输入：`ygg-db` -> 点击 **Create**。
 4. 创建完成后进入 `ygg-db` 详情页，切换到 **Console**（控制台）标签页。
-5. 打开本项目中的纯净无注释 SQL 文件 [`schema.clean.sql`](file:///workspace/projects/yggdrasil/schema.clean.sql)（或带注释版 [`schema.sql`](file:///workspace/projects/yggdrasil/schema.sql)），复制其全部内容，粘贴到 D1 控制台输入框中，点击 **Execute** 执行初始化建表。
+5. 打开本项目中的纯净无注释 SQL 文件 [`schema.clean.sql`](schema.clean.sql)（或带注释版 [`schema.sql`](schema.sql)），复制其全部内容，粘贴到 D1 控制台输入框中，点击 **Execute** 执行初始化建表。
 
 ---
 
@@ -69,7 +78,7 @@
 
 #### 3.3 配置环境变量与密钥：
 - 在 **Environment Variables** / **Secrets** 中添加：
-  - `ADMIN_PASSWORD`：设置你的 Web 后台管理员初始登录密码（例如 `Admin@Ygg2026!`，若不设置默认为 `admin`）。
+  - `ADMIN_PASSWORD`：设置你的 Web 后台管理员初始登录密码（必须设置独立随机密码；源码存在历史默认值，不要用于生产）。
   - `JWT_SECRET`：设置一段随机字符串作为签名密钥（例如 `ygg_jwt_secret_random_32_chars_xxx`）。
   - `APP_NAME`：（可选）`Yggdrasil`
 - 点击 **Save and deploy**。
@@ -77,7 +86,7 @@
 ---
 
 ### 第四步：粘贴代码并部署上线
-1. 打开本项目构建产物 [`dist/worker.js`](file:///workspace/projects/yggdrasil/dist/worker.js)。
+1. 打开本项目构建产物 [`dist/worker.js`](dist/worker.js)。
 2. 复制 `dist/worker.js` 的**全部内容**（单文件纯 JavaScript，已打包所有依赖与前端界面）。
 3. 回到 Cloudflare Worker 页面，右上角点击 **Edit code**（快速编辑）。
 4. 清空编辑器中的原有代码，将复制的内容粘贴进去。
